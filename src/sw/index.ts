@@ -1,11 +1,24 @@
 /// <reference lib="webworker" />
-import { cleanupOutdatedCaches, precacheAndRoute } from "workbox-precaching";
+import {
+  cleanupOutdatedCaches,
+  createHandlerBoundToURL,
+  precacheAndRoute,
+} from "workbox-precaching";
+import { NavigationRoute, registerRoute } from "workbox-routing";
 
 declare const self: ServiceWorkerGlobalScope;
 
 // Injected at build time by vite-plugin-pwa (injectManifest strategy).
 precacheAndRoute(self.__WB_MANIFEST);
 cleanupOutdatedCaches();
+
+// SPA fallback: serve the precached app shell for client-side routes
+// (e.g. /erstellen, /verlauf) so reloads and deep links work, also offline.
+registerRoute(
+  new NavigationRoute(createHandlerBoundToURL("index.html"), {
+    denylist: [/^\/api\//, /^\/healthz$/],
+  }),
+);
 
 self.addEventListener("install", () => {
   self.skipWaiting();

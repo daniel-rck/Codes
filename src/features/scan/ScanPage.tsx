@@ -5,6 +5,8 @@ import {
   ExternalLink,
   Image as ImageIcon,
   Share2,
+  ShieldAlert,
+  ShieldCheck,
   Zap,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -14,6 +16,12 @@ import { decodeImageFile } from "../../scanner/decodeImage.ts";
 import { warmUpDecoder } from "../../scanner/decoderClient.ts";
 import { type ScanHit, startScanLoop } from "../../scanner/scanLoop.ts";
 import { useCamera } from "../../scanner/useCamera.ts";
+import {
+  analyzeLink,
+  confirmOpenLink,
+  LINK_WARNING_TEXT,
+  type LinkInfo,
+} from "../../shared/linkSafety.ts";
 import { toHref } from "../../shared/links.ts";
 
 /**
@@ -59,6 +67,27 @@ export function ScanPage() {
       cancelled = true;
     };
   }, [startCamera]);
+
+  // Release the camera while the page is hidden (tab switch, app in the
+  // background) — otherwise it keeps running, drains the battery and keeps the
+  // camera indicator on. Resume when the page comes back.
+  const { stop: stopCamera } = camera;
+  const cameraOnRef = useRef(false);
+  cameraOnRef.current = camera.stream !== null || camera.starting;
+  useEffect(() => {
+    let resumeOnShow = false;
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") {
+        resumeOnShow = cameraOnRef.current;
+        if (resumeOnShow) stopCamera();
+      } else if (resumeOnShow) {
+        resumeOnShow = false;
+        void startCamera();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, [startCamera, stopCamera]);
 
   const handleHit = useCallback(
     (hit: ScanHit) => {
@@ -229,6 +258,7 @@ export function ScanPage() {
 function ResultSheet({ hit, onClose }: { hit: ScanHit; onClose: () => void }) {
   const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
   const href = toHref(hit.text);
+  const link = href ? analyzeLink(href) : null;
   const canShare = typeof navigator !== "undefined" && "share" in navigator;
 
   useEffect(() => {
@@ -274,6 +304,7 @@ function ResultSheet({ hit, onClose }: { hit: ScanHit; onClose: () => void }) {
       <p className="mb-4 max-h-40 overflow-y-auto whitespace-pre-wrap break-words text-sm text-fg">
         {hit.text}
       </p>
+      {link ? <LinkCheck host={link.host} warnings={link.warnings} /> : null}
       <div className="flex flex-wrap gap-2">
         <Button onClick={copy} aria-live="polite">
           <Copy size={16} aria-hidden />{" "}
@@ -289,6 +320,9 @@ function ResultSheet({ hit, onClose }: { hit: ScanHit; onClose: () => void }) {
             target="_blank"
             rel="noreferrer noopener"
             className={buttonClass("secondary")}
+            onClick={(e) => {
+              if (!confirmOpenLink(href)) e.preventDefault();
+            }}
           >
             <ExternalLink size={16} aria-hidden /> Öffnen
           </a>
@@ -302,6 +336,37 @@ function ResultSheet({ hit, onClose }: { hit: ScanHit; onClose: () => void }) {
           Weiter scannen
         </Button>
       </div>
+    </div>
+  );
+}
+
+/** Shows where a scanned web link really leads, plus phishing red flags. */
+function LinkCheck({ host, warnings }: Pick<LinkInfo, "host" | "warnings">) {
+  const safe = warnings.length === 0;
+  return (
+    <div
+      className={`mb-4 rounded-lg border p-3 text-sm ${
+        safe ? "border-border bg-surface-sunken" : "border-warning/50 bg-warning/10"
+      }`}
+    >
+      <div className="flex items-center gap-2">
+        {safe ? (
+          <ShieldCheck size={16} aria-hidden className="shrink-0 text-success" />
+        ) : (
+          <ShieldAlert size={16} aria-hidden className="shrink-0 text-warning" />
+        )}
+        <span className="text-fg-muted">Ziel:</span>
+        <span className="break-all font-semibold text-fg">{host}</span>
+      </div>
+      {safe ? null : (
+        <ul className="mt-2 space-y-1 pl-6 text-fg">
+          {warnings.map((w) => (
+            <li key={w} className="list-disc">
+              {LINK_WARNING_TEXT[w]}
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
