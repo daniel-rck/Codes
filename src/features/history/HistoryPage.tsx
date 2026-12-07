@@ -12,6 +12,7 @@ import {
 } from "../../db/history.ts";
 import { useLiveQuery } from "../../lib/db/index.ts";
 import { Badge, Button, EmptyState, PageHeader } from "../../lib/ui/index.ts";
+import { confirmOpenLink } from "../../shared/linkSafety.ts";
 import { toHref } from "../../shared/links.ts";
 
 function formatDate(ts: number): string {
@@ -181,6 +182,9 @@ function Row({
           target="_blank"
           rel="noreferrer noopener"
           className={`${iconButton} hover:text-fg`}
+          onClick={(e) => {
+            if (!confirmOpenLink(href)) e.preventDefault();
+          }}
           aria-label="Link öffnen"
           title="Öffnen"
         >

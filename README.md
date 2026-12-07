@@ -12,12 +12,18 @@ QR-Encoder samt Styling ist Eigenbau.
 
 - **Scannen** — Kamera (Rückkamera, Geräte-Wahl, Taschenlampe) mit Live-Decoding
   im Web Worker, oder Scan aus einem Bild. WASM-Pfad auf allen Plattformen,
-  deterministisch gleich.
+  deterministisch gleich. Die Kamera pausiert automatisch, solange die App im
+  Hintergrund ist.
+- **Link-Check** — gescannte Links zeigen das echte Ziel und warnen vor
+  typischen Phishing-Tricks (http, IP-Adressen, Punycode, „…@“-Täuschung,
+  Kurz-URLs, ungewöhnliche Ports); vor dem Öffnen wird nachgefragt.
 - **Erstellen** — QR-Codes mit eigenem, abhängigkeitsfreiem Encoder
   (Reed-Solomon, Versionen 1–40, alle EC-Level) und gestyltem Renderer
   (Farben, Verläufe, Modul-/Eckenformen, Logo mit Aussparung, CTA-Rahmen).
   Nicht-QR-Formate (EAN, Code128, Code39, ITF, PDF417, Data Matrix, Aztec …)
-  über den zxing-Writer.
+  über den zxing-Writer. Jeder erzeugte Code wird mit dem eigenen Scanner
+  gegengelesen (**Lesbarkeitscheck**). Eingaben bleiben als Entwurf erhalten
+  (Passwörter nur für die laufende Sitzung).
 - **Inhaltstypen** — URL, Text, WLAN, Kontakt (vCard/MeCard), E-Mail, SMS,
   Telefon, Standort, Termin (VEVENT), Bitcoin.
 - **Export** — SVG, PNG und PDF (abhängigkeitsfrei via `CompressionStream`).

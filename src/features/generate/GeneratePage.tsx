@@ -1,4 +1,4 @@
-import { Bookmark, Check, Download } from "lucide-react";
+import { Bookmark, Check, Download, RotateCcw, ShieldAlert, ShieldCheck } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Chip, Field, Input, Select, Textarea } from "../../components/form.tsx";
 import { addGenerated } from "../../db/history.ts";
@@ -10,7 +10,7 @@ import {
 } from "../../generator/barcode/writeOther.ts";
 import { qrMatrix } from "../../generator/qr/matrix.ts";
 import { renderQrSvg } from "../../generator/qr/renderQr.ts";
-import { Button, PageHeader } from "../../lib/ui/index.ts";
+import { Button, PageHeader, Spinner } from "../../lib/ui/index.ts";
 import {
   downloadBlob,
   PRINT_HINTS,
@@ -18,8 +18,10 @@ import {
   toPNGBlob,
   toSVGString,
 } from "../../shared/export.ts";
-import { CONTENT_TYPES, type ContentTypeDef, type ContentValues } from "./generatorConfig.ts";
-import { DEFAULT_STYLE, type GeneratorStyle, StylePanel } from "./StylePanel.tsx";
+import { clearDraft, EMPTY_DRAFT, type FormatSelection, loadDraft, saveDraft } from "./draft.ts";
+import { CONTENT_TYPES, type ContentTypeDef } from "./generatorConfig.ts";
+import { checkReadability, type Readability } from "./readability.ts";
+import { StylePanel } from "./StylePanel.tsx";
 
 const OTHER_FORMAT_CHIPS: CreatableBarcodeFormat[] = [
   "Code128",
@@ -33,17 +35,33 @@ const OTHER_FORMAT_CHIPS: CreatableBarcodeFormat[] = [
   "Aztec",
 ];
 
-type FormatSelection = { kind: "qr" } | { kind: "other"; format: CreatableBarcodeFormat };
+const isCreatableFormat = (f: string): boolean => (OTHER_FORMAT_CHIPS as string[]).includes(f);
+
+/** How long input must settle before the readability check runs. */
+const READABILITY_DEBOUNCE_MS = 500;
 
 export function GeneratePage() {
-  const [selection, setSelection] = useState<FormatSelection>({ kind: "qr" });
-  const [contentTypeId, setContentTypeId] = useState<ContentTypeDef["id"]>("url");
+  // Restored from the last visit so a reload or tab switch doesn't lose work.
+  const [initial] = useState(() => loadDraft(isCreatableFormat));
+  const [selection, setSelection] = useState<FormatSelection>(initial.selection);
+  const [contentTypeId, setContentTypeId] = useState(initial.contentTypeId);
   // Inputs are kept per content type so switching chips doesn't wipe them.
-  const [valuesByType, setValuesByType] = useState<
-    Partial<Record<ContentTypeDef["id"], ContentValues>>
-  >({});
-  const [otherText, setOtherText] = useState("");
-  const [style, setStyle] = useState<GeneratorStyle>(DEFAULT_STYLE);
+  const [valuesByType, setValuesByType] = useState(initial.valuesByType);
+  const [otherText, setOtherText] = useState(initial.otherText);
+  const [style, setStyle] = useState(initial.style);
+
+  useEffect(() => {
+    saveDraft({ selection, contentTypeId, valuesByType, otherText, style });
+  }, [selection, contentTypeId, valuesByType, otherText, style]);
+
+  const resetDraft = useCallback(() => {
+    clearDraft();
+    setSelection(EMPTY_DRAFT.selection);
+    setContentTypeId(EMPTY_DRAFT.contentTypeId);
+    setValuesByType(EMPTY_DRAFT.valuesByType);
+    setOtherText(EMPTY_DRAFT.otherText);
+    setStyle(EMPTY_DRAFT.style);
+  }, []);
 
   const [otherSvg, setOtherSvg] = useState<string | null>(null);
   const [otherError, setOtherError] = useState<string | null>(null);
@@ -137,6 +155,36 @@ export function GeneratePage() {
   const saveKey = `${currentFormat}\u0000${content}`;
   const saved = savedKey === saveKey;
 
+  // Decode the preview with our own scanner once input settles.
+  const [readability, setReadability] = useState<{
+    key: string;
+    result: Readability | "checking";
+  } | null>(null);
+  const checkKey = svg ? `${saveKey}\u0000${svg}` : null;
+  useEffect(() => {
+    if (!svg || !checkKey) {
+      setReadability(null);
+      return;
+    }
+    let cancelled = false;
+    setReadability({ key: checkKey, result: "checking" });
+    const handle = setTimeout(() => {
+      checkReadability(svg, content, isQr)
+        .then((result) => {
+          if (!cancelled) setReadability({ key: checkKey, result });
+        })
+        .catch(() => {
+          // Decoder unavailable — don't claim anything either way.
+          if (!cancelled) setReadability(null);
+        });
+    }, READABILITY_DEBOUNCE_MS);
+    return () => {
+      cancelled = true;
+      clearTimeout(handle);
+    };
+  }, [svg, checkKey, content, isQr]);
+  const readabilityResult = readability?.key === checkKey ? readability.result : null;
+
   const onSave = useCallback(async () => {
     if (!svg || saved) return;
     const label = selection.kind === "qr" ? contentType.label : formatLabel(selection.format);
@@ -169,6 +217,11 @@ export function GeneratePage() {
       <PageHeader
         title="Erstellen"
         subtitle="Barcodes und QR-Codes lokal erzeugen — Live-Vorschau."
+        actions={
+          <Button variant="ghost" size="sm" onClick={resetDraft}>
+            <RotateCcw size={16} aria-hidden /> Zurücksetzen
+          </Button>
+        }
       />
 
       <div className="space-y-6">
@@ -273,6 +326,7 @@ export function GeneratePage() {
             />
             {svg ? (
               <>
+                <ReadabilityNote result={readabilityResult} />
                 <div className="flex flex-wrap gap-2">
                   <Button onClick={() => exportAs("png")}>
                     <Download size={16} aria-hidden /> PNG
@@ -328,5 +382,34 @@ function Preview({ svg, error }: { svg: string | null; error: string | null }) {
         </p>
       )}
     </div>
+  );
+}
+
+function ReadabilityNote({ result }: { result: Readability | "checking" | null }) {
+  if (!result) return null;
+  if (result === "checking") {
+    return (
+      <p className="flex items-center gap-2 text-sm text-fg-muted" aria-live="polite">
+        <Spinner size="sm" label="Lesbarkeit wird geprüft …" /> Lesbarkeit wird geprüft …
+      </p>
+    );
+  }
+  if (result === "ok") {
+    return (
+      <p className="flex items-center gap-2 text-sm text-success" aria-live="polite">
+        <ShieldCheck size={16} aria-hidden /> Lesbarkeit geprüft — der Code lässt sich scannen.
+      </p>
+    );
+  }
+  return (
+    <p
+      role="alert"
+      className="flex items-start gap-2 rounded-lg border border-warning/50 bg-warning/10 p-3 text-sm text-fg"
+    >
+      <ShieldAlert size={16} aria-hidden className="mt-0.5 shrink-0 text-warning" />
+      {result === "unreadable"
+        ? "Der eigene Scanner kann diesen Code nicht lesen. Mehr Kontrast, kleineres Logo, eckige Formen oder eine höhere Fehlerkorrektur helfen meist."
+        : "Der Code wird gelesen, liefert aber einen anderen Inhalt als eingegeben."}
+    </p>
   );
 }
