@@ -12,7 +12,8 @@ export type EccLevel = "L" | "M" | "Q" | "H";
 const ECC_ORDER: EccLevel[] = ["L", "M", "Q", "H"];
 
 /** Number of error-correction codewords per block, indexed [eccIndex][version]. */
-// biome-ignore format: keep the spec table compact and column-aligned
+// Keep the spec table compact and column-aligned.
+// oxfmt-ignore
 const ECC_CODEWORDS_PER_BLOCK: number[][] = [
   [-1, 7, 10, 15, 20, 26, 18, 20, 24, 30, 18, 20, 24, 26, 30, 22, 24, 28, 30, 28, 28, 28, 28, 30, 30, 26, 28, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30],
   [-1, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26, 30, 22, 22, 24, 24, 28, 28, 26, 26, 26, 26, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28],
@@ -21,7 +22,8 @@ const ECC_CODEWORDS_PER_BLOCK: number[][] = [
 ];
 
 /** Number of error-correction blocks, indexed [eccIndex][version]. */
-// biome-ignore format: keep the spec table compact and column-aligned
+// Keep the spec table compact and column-aligned.
+// oxfmt-ignore
 const NUM_ERROR_CORRECTION_BLOCKS: number[][] = [
   [-1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 4, 4, 4, 4, 4, 6, 6, 6, 6, 7, 8, 8, 9, 9, 10, 12, 12, 12, 13, 14, 15, 16, 17, 18, 19, 19, 20, 21, 22, 24, 25],
   [-1, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5, 5, 8, 9, 9, 10, 10, 11, 13, 14, 16, 17, 17, 18, 20, 21, 23, 25, 26, 28, 29, 31, 33, 35, 37, 38, 40, 43, 45, 47, 49],

@@ -301,7 +301,7 @@ class MatrixBuilder {
   toModules(): boolean[][] {
     const modules: boolean[][] = [];
     for (let y = 0; y < this.size; y++) {
-      const row = new Array<boolean>(this.size);
+      const row = Array.from<boolean>({ length: this.size });
       const base = y * this.size;
       for (let x = 0; x < this.size; x++) row[x] = this.grid[base + x] === 1;
       modules.push(row);
@@ -349,7 +349,7 @@ export function qrMatrix(text: string, ecc: EccLevel = "M"): QrMatrix {
 export function withQuietZone(modules: boolean[][], border = 4): boolean[][] {
   const size = modules.length;
   const padded = Array.from({ length: size + border * 2 }, () =>
-    new Array<boolean>(size + border * 2).fill(false),
+    Array.from<boolean>({ length: size + border * 2 }).fill(false),
   );
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {

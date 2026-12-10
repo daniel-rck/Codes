@@ -1,9 +1,9 @@
-/// <reference types="vitest/config" />
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 
+// A plain object, not the function form: vitest.config.ts merges it.
 export default defineConfig({
   plugins: [
     react(),
@@ -39,12 +39,5 @@ export default defineConfig({
   ],
   worker: {
     format: "es",
-  },
-  test: {
-    environment: "jsdom",
-    globals: true,
-    passWithNoTests: true,
-    setupFiles: ["src/test/setup.ts"],
-    include: ["src/**/*.{test,spec}.{ts,tsx}"],
   },
 });

@@ -33,12 +33,14 @@ export async function addGenerated(
 export async function listScans(): Promise<ScanEntry[]> {
   const db = await getDB();
   const all = await db.getAllFromIndex("scans", "byCreatedAt");
+  // oxlint-disable-next-line unicorn/no-array-reverse -- `all` is a fresh array; toReversed() is ES2023, above this app's ES2022 target
   return all.reverse();
 }
 
 export async function listGenerated(): Promise<GeneratedEntry[]> {
   const db = await getDB();
   const all = await db.getAllFromIndex("generated", "byCreatedAt");
+  // oxlint-disable-next-line unicorn/no-array-reverse -- `all` is a fresh array; toReversed() is ES2023, above this app's ES2022 target
   return all.reverse();
 }
 

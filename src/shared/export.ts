@@ -25,14 +25,14 @@ function svgToImage(svg: string): Promise<HTMLImageElement> {
   const url = URL.createObjectURL(blob);
   return new Promise((resolve, reject) => {
     const img = new Image();
-    img.onload = () => {
+    img.addEventListener("load", () => {
       URL.revokeObjectURL(url);
       resolve(img);
-    };
-    img.onerror = () => {
+    });
+    img.addEventListener("error", () => {
       URL.revokeObjectURL(url);
       reject(new Error("SVG konnte nicht gerendert werden."));
-    };
+    });
     img.src = url;
   });
 }

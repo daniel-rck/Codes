@@ -57,14 +57,14 @@ export function StylePanel({ value, onChange }: StylePanelProps) {
       return;
     }
     const reader = new FileReader();
-    reader.onerror = () => setLogoError("Logo konnte nicht gelesen werden.");
-    reader.onload = () => {
+    reader.addEventListener("error", () => setLogoError("Logo konnte nicht gelesen werden."));
+    reader.addEventListener("load", () => {
       if (!value.logo) eccBeforeLogo.current = value.ecc;
       patch({
         logo: { href: String(reader.result), sizeRatio: value.logo?.sizeRatio ?? 0.18, padding: 1 },
         ecc: "H", // logos cover modules — require the strongest EC.
       });
-    };
+    });
     reader.readAsDataURL(file);
   };
 
