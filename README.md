@@ -34,9 +34,10 @@ QR-Encoder samt Styling ist Eigenbau.
 
 ## Stack
 
-Bun · React 19 · Vite 8 · TypeScript (strict) · Tailwind 4 · Biome ·
+Bun · React 19 · Vite 8 · TypeScript (strict) · Tailwind 4 · oxlint + oxfmt ·
 idb/`useLiveQuery` · injectManifest-PWA · Cloudflare Workers. Basis:
-[`web-base`](https://github.com/daniel-rck/web-base).
+[`web-base`](https://github.com/daniel-rck/web-base) 0.6.0 (Stand:
+`webBase.version` in `package.json`).
 
 ## Entwicklung
 
@@ -44,7 +45,9 @@ idb/`useLiveQuery` · injectManifest-PWA · Cloudflare Workers. Basis:
 bun install
 bun run dev        # Dev-Server
 bun run build      # Typecheck + Production-Build
-bun run lint       # Biome
+bun run lint       # oxlint + oxfmt --check
+bun run format     # oxfmt schreibt die Formatierung
+bun run typecheck  # tsc (App + Tests + SW + Worker)
 bun run test       # Vitest
 ```
 

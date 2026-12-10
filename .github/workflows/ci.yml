@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # lint (oxlint + oxfmt) → typecheck (App + Tests + SW + Worker) → test (Vitest) → build (SPA + PWA).
+  # The Worker deploy is not part of CI.
+  ci:
+    uses: daniel-rck/web-base/.github/workflows/web-app-ci.yml@v0.6.0
+
+  # Fails the build when an owned web-base building block has drifted from the
+  # base. Scaffold seams (theme.css accent, db schema, routes) are ignored. The
+  # @ tag selects the workflow YAML; the CLI version comes from the app's
+  # `webBase.version` stamp in package.json. Not `strict`: the router, pwa and
+  # worker blocks are not adopted (the app keeps its own error pages, service
+  # worker and worker entry), so `check --strict` fails by design.
+  web-base-check:
+    uses: daniel-rck/web-base/.github/workflows/web-base-check.yml@v0.6.0
