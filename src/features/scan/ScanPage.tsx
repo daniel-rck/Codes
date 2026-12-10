@@ -11,18 +11,18 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { addScan } from "../../db/history.ts";
-import { Button, buttonClass, PageHeader, Spinner } from "../../lib/ui/index.ts";
+import { Button, buttonClassName, PageHeader, Spinner } from "../../lib/ui/index.ts";
 import { decodeImageFile } from "../../scanner/decodeImage.ts";
 import { warmUpDecoder } from "../../scanner/decoderClient.ts";
 import { type ScanHit, startScanLoop } from "../../scanner/scanLoop.ts";
 import { useCamera } from "../../scanner/useCamera.ts";
+import { toHref } from "../../shared/links.ts";
 import {
   analyzeLink,
   confirmOpenLink,
   LINK_WARNING_TEXT,
   type LinkInfo,
 } from "../../shared/linkSafety.ts";
-import { toHref } from "../../shared/links.ts";
 
 /**
  * After "Weiter scannen" the code that was just read is usually still in
@@ -73,7 +73,10 @@ export function ScanPage() {
   // camera indicator on. Resume when the page comes back.
   const { stop: stopCamera } = camera;
   const cameraOnRef = useRef(false);
-  cameraOnRef.current = camera.stream !== null || camera.starting;
+  const cameraOn = camera.stream !== null || camera.starting;
+  useEffect(() => {
+    cameraOnRef.current = cameraOn;
+  }, [cameraOn]);
   useEffect(() => {
     let resumeOnShow = false;
     const onVisibility = () => {
@@ -110,6 +113,7 @@ export function ScanPage() {
     video.srcObject = camera.stream;
     void video.play().catch(() => undefined);
     if (!result) {
+      // oxlint-disable-next-line react/set-state-in-effect -- a new scan loop starts with the stream; the previous loop's error no longer applies
       setScanError(null);
       loopRef.current = startScanLoop(video, { onHit: handleHit, onError: setScanError });
     }
@@ -200,11 +204,10 @@ export function ScanPage() {
           )}
 
           <label
-            className={buttonClass(
-              "secondary",
-              "md",
-              `cursor-pointer has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent-500 has-[:focus-visible]:ring-offset-2 ${decodingImage ? "pointer-events-none opacity-60" : ""}`,
-            )}
+            className={buttonClassName({
+              variant: "secondary",
+              className: `cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent-500 ${decodingImage ? "pointer-events-none opacity-60" : ""}`,
+            })}
           >
             <input
               type="file"
@@ -245,7 +248,7 @@ export function ScanPage() {
           ) : null}
         </div>
 
-        <p role="alert" className="min-h-5 text-center text-sm text-danger">
+        <p role="alert" className="min-h-5 text-center text-sm text-danger-fg">
           {imageError ?? scanError ?? ""}
         </p>
       </div>
@@ -319,7 +322,7 @@ function ResultSheet({ hit, onClose }: { hit: ScanHit; onClose: () => void }) {
             href={href}
             target="_blank"
             rel="noreferrer noopener"
-            className={buttonClass("secondary")}
+            className={buttonClassName({ variant: "secondary" })}
             onClick={(e) => {
               if (!confirmOpenLink(href)) e.preventDefault();
             }}

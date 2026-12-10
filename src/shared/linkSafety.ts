@@ -72,7 +72,7 @@ export function analyzeLink(href: string): LinkInfo | null {
   if (IPV4.test(host) || host.startsWith("[")) warnings.push("ip-host");
   if (host.split(".").some((label) => label.startsWith("xn--"))) warnings.push("punycode");
   // URL() already punycodes the host; check the raw input for lookalikes too.
-  // biome-ignore lint/suspicious/noControlCharactersInRegex: matching any non-ASCII on purpose
+  // oxlint-disable-next-line no-control-regex -- matching any non-ASCII on purpose
   if (/[^\x00-\x7f]/.test(href) && !warnings.includes("punycode")) warnings.push("non-ascii");
   if (url.username || url.password) warnings.push("credentials");
   const bare = host.replace(/^www\./, "");

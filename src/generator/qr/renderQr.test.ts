@@ -3,6 +3,8 @@ import { readBarcodes } from "zxing-wasm/full";
 import { qrMatrix } from "./matrix.ts";
 import { type QrRenderStyle, rasterizeQr, renderQrSvg } from "./renderQr.ts";
 
+const countRects = (s: string) => (s.match(/<rect /g) ?? []).length;
+
 async function decodeStyled(text: string, style: QrRenderStyle): Promise<string | undefined> {
   const matrix = qrMatrix(text, style.logo ? "H" : "M");
   const { data, width, height } = rasterizeQr(matrix, style, 10);
@@ -88,7 +90,6 @@ describe("renderQrSvg output", () => {
       logo: { href: "data:image/png;base64,AAAA", sizeRatio: 0.2 },
     });
     const without = renderQrSvg(matrix, {});
-    const countRects = (s: string) => (s.match(/<rect /g) ?? []).length;
     // Logo adds one rect (the cut-out) but removes several module rects.
     expect(countRects(withLogo)).toBeLessThan(countRects(without) + 1);
   });

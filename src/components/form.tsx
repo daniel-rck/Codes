@@ -17,8 +17,8 @@ function cn(...parts: Array<string | false | null | undefined>): string {
 
 const FIELD_BASE =
   "w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-fg " +
-  "placeholder:text-fg-subtle focus-visible:outline-none focus-visible:ring-2 " +
-  "focus-visible:ring-accent-500 disabled:opacity-50";
+  "placeholder:text-fg-subtle focus-visible:outline-2 " +
+  "focus-visible:outline-accent-500 disabled:opacity-50";
 
 export type FieldProps = {
   label: string;
@@ -36,7 +36,7 @@ export function Field({ label, hint, error, children }: FieldProps) {
       </label>
       {children(id)}
       {error ? (
-        <p className="text-xs text-danger">{error}</p>
+        <p className="text-xs text-danger-fg">{error}</p>
       ) : hint ? (
         <p className="text-xs text-fg-muted">{hint}</p>
       ) : null}
@@ -81,9 +81,9 @@ export function Chip({ active, onClick, children }: ChipProps) {
       aria-pressed={active}
       className={cn(
         "rounded-full px-3 py-1.5 text-sm font-medium transition-colors whitespace-nowrap",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2",
+        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500",
         active
-          ? "bg-accent-600 text-white"
+          ? "bg-accent-600 text-fg-on-accent"
           : "bg-surface-muted text-fg-muted hover:bg-surface-sunken border border-border",
       )}
     >
@@ -105,7 +105,7 @@ export function Switch({ checked, onChange, label }: SwitchProps) {
         className={cn(
           "relative inline-flex h-5 w-9 items-center rounded-full transition-colors",
           checked ? "bg-accent-600" : "bg-surface-sunken border border-border",
-          "has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent-500 has-[:focus-visible]:ring-offset-2",
+          "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent-500",
         )}
       >
         <input

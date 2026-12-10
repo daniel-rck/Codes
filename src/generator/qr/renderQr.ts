@@ -267,7 +267,7 @@ export function rasterizeQr(matrix: QrMatrix, style: QrRenderStyle = {}, scale =
     data[i * 4 + 3] = 255;
   }
 
-  const logoBox = (() => {
+  const cutOut = (() => {
     if (!style.logo) return null;
     const ratio = Math.min(0.3, Math.max(0.05, style.logo.sizeRatio ?? 0.2));
     const logoSize = size * ratio;
@@ -293,11 +293,11 @@ export function rasterizeQr(matrix: QrMatrix, style: QrRenderStyle = {}, scale =
       const gy = y + margin;
       // Skip modules under the logo cut-out.
       if (
-        logoBox &&
-        gx + 0.5 > logoBox.lo &&
-        gx + 0.5 < logoBox.hi &&
-        gy + 0.5 > logoBox.lo &&
-        gy + 0.5 < logoBox.hi
+        cutOut &&
+        gx + 0.5 > cutOut.lo &&
+        gx + 0.5 < cutOut.hi &&
+        gy + 0.5 > cutOut.lo &&
+        gy + 0.5 < cutOut.hi
       ) {
         continue;
       }

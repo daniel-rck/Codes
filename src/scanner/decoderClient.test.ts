@@ -63,6 +63,7 @@ describe("decodeViaWorker", () => {
   it("rejects after the timeout when no response arrives", async () => {
     vi.useFakeTimers();
     const pending = client.decodeViaWorker(bytesRequest(), [], 1000);
+    // oxlint-disable-next-line vitest/valid-expect -- attached before the timers advance, awaited right after
     const assertion = expect(pending).rejects.toThrow("Decoder antwortet nicht.");
     await vi.advanceTimersByTimeAsync(1000);
     await assertion;

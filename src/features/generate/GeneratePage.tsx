@@ -121,6 +121,7 @@ export function GeneratePage() {
   useEffect(() => {
     if (selection.kind !== "other") return;
     if (otherText.trim().length === 0) {
+      // oxlint-disable-next-line react/set-state-in-effect -- drops the async preview when the input is emptied; deriving it in render would flash the stale preview once typing resumes
       setOtherSvg(null);
       setOtherError(null);
       return;
@@ -156,18 +157,16 @@ export function GeneratePage() {
   const saved = savedKey === saveKey;
 
   // Decode the preview with our own scanner once input settles.
+  // Only settled checks are stored (`null` = decoder unavailable); "checking"
+  // is derived below for every key that has not settled yet.
   const [readability, setReadability] = useState<{
     key: string;
-    result: Readability | "checking";
+    result: Readability | null;
   } | null>(null);
   const checkKey = svg ? `${saveKey}\u0000${svg}` : null;
   useEffect(() => {
-    if (!svg || !checkKey) {
-      setReadability(null);
-      return;
-    }
+    if (!svg || !checkKey) return;
     let cancelled = false;
-    setReadability({ key: checkKey, result: "checking" });
     const handle = setTimeout(() => {
       checkReadability(svg, content, isQr)
         .then((result) => {
@@ -175,7 +174,7 @@ export function GeneratePage() {
         })
         .catch(() => {
           // Decoder unavailable — don't claim anything either way.
-          if (!cancelled) setReadability(null);
+          if (!cancelled) setReadability({ key: checkKey, result: null });
         });
     }, READABILITY_DEBOUNCE_MS);
     return () => {
@@ -183,7 +182,8 @@ export function GeneratePage() {
       clearTimeout(handle);
     };
   }, [svg, checkKey, content, isQr]);
-  const readabilityResult = readability?.key === checkKey ? readability.result : null;
+  const readabilityResult =
+    checkKey === null ? null : readability?.key === checkKey ? readability.result : "checking";
 
   const onSave = useCallback(async () => {
     if (!svg || saved) return;
@@ -343,7 +343,7 @@ export function GeneratePage() {
                   </Button>
                 </div>
                 {exportError ? (
-                  <p role="alert" className="text-sm text-danger">
+                  <p role="alert" className="text-sm text-danger-fg">
                     {exportError}
                   </p>
                 ) : null}
@@ -396,7 +396,7 @@ function ReadabilityNote({ result }: { result: Readability | "checking" | null }
   }
   if (result === "ok") {
     return (
-      <p className="flex items-center gap-2 text-sm text-success" aria-live="polite">
+      <p className="flex items-center gap-2 text-sm text-success-fg" aria-live="polite">
         <ShieldCheck size={16} aria-hidden /> Lesbarkeit geprüft — der Code lässt sich scannen.
       </p>
     );

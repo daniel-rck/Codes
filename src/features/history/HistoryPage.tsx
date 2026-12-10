@@ -12,8 +12,8 @@ import {
 } from "../../db/history.ts";
 import { useLiveQuery } from "../../lib/db/index.ts";
 import { Badge, Button, EmptyState, PageHeader } from "../../lib/ui/index.ts";
-import { confirmOpenLink } from "../../shared/linkSafety.ts";
 import { toHref } from "../../shared/links.ts";
+import { confirmOpenLink } from "../../shared/linkSafety.ts";
 
 function formatDate(ts: number): string {
   return new Date(ts).toLocaleString("de-DE", {
@@ -146,7 +146,7 @@ function Row({
 
   const iconButton =
     "shrink-0 rounded-md p-2 text-fg-subtle hover:bg-surface-sunken " +
-    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500";
+    "focus-visible:outline-2 focus-visible:outline-accent-500";
 
   return (
     <li className="flex items-start gap-1 p-3">
@@ -159,7 +159,7 @@ function Row({
           type="button"
           onClick={() => setExpanded((e) => !e)}
           aria-expanded={expanded}
-          className={`block w-full rounded text-left text-sm text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${
+          className={`block w-full rounded text-left text-sm text-fg focus-visible:outline-2 focus-visible:outline-accent-500 ${
             expanded ? "whitespace-pre-wrap break-words" : "truncate"
           }`}
           title={expanded ? undefined : "Vollständig anzeigen"}
