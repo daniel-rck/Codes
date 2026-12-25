@@ -41,5 +41,6 @@ bun run worker:dev   # Cloudflare Worker, if applicable
 
 ## Architecture
 
-See `docs/specs/` for the app's architecture decisions. Living documents — if
-your change shifts a design decision, update the matching spec in the same PR.
+See the architecture section of `README.md` and the guardrails in `CLAUDE.md`.
+Living documents — if your change shifts a design decision, update them in the
+same PR.
