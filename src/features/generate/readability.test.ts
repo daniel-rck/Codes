@@ -11,4 +11,9 @@ describe("matchesContent", () => {
     expect(matchesContent("4006381333931", "400638133393", false)).toBe(true);
     expect(matchesContent("999", "123", false)).toBe(false);
   });
+  it("accepts UPC-A read back as its EAN-13 equivalent", () => {
+    expect(matchesContent("0036000291452", "03600029145", false)).toBe(true);
+    expect(matchesContent("0036000291452", "036000291452", false)).toBe(true);
+    expect(matchesContent("0036000291452", "03600029146", false)).toBe(false);
+  });
 });

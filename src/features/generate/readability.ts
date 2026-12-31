@@ -13,11 +13,15 @@ const CHECK_SIZE = 800;
 
 /**
  * Compare decoded and expected content. Linear formats may add (EAN/UPC check
- * digit) or normalise digits, so a prefix match in either direction counts.
+ * digit) or normalise digits, so a prefix match in either direction counts. The
+ * scanner reports UPC-A as the EAN-13 it is equivalent to, with a leading zero.
  */
 export function matchesContent(decoded: string, expected: string, exact: boolean): boolean {
   if (decoded === expected) return true;
   if (exact) return decoded.replace(/\r\n/g, "\n") === expected.replace(/\r\n/g, "\n");
+  if (/^\d{11,12}$/.test(expected) && /^0\d{12}$/.test(decoded)) {
+    return decoded.startsWith(`0${expected}`) || decoded.startsWith(expected);
+  }
   return decoded.startsWith(expected) || expected.startsWith(decoded);
 }
 
