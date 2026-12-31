@@ -2,14 +2,18 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ScanPage } from "./ScanPage.tsx";
 
-vi.mock("../../scanner/decoderClient.ts", () => ({ warmUpDecoder: vi.fn() }));
-vi.mock("../../scanner/scanLoop.ts", () => ({ startScanLoop: () => ({ stop: vi.fn() }) }));
-vi.mock("../../scanner/decodeImage.ts", () => ({ decodeImageFile: vi.fn() }));
+vi.mock("../../scanner/decoderClient.ts", () => ({ warmUpDecoder: vi.fn<() => void>() }));
+vi.mock("../../scanner/scanLoop.ts", () => ({
+  startScanLoop: () => ({ stop: vi.fn<() => void>() }),
+}));
+vi.mock("../../scanner/decodeImage.ts", () => ({ decodeImageFile: vi.fn<() => void>() }));
 
-const getUserMedia = vi.fn(async ({ video }: MediaStreamConstraints) => {
+type GetUserMedia = (constraints: MediaStreamConstraints) => Promise<MediaStream>;
+
+const getUserMedia = vi.fn<GetUserMedia>(async ({ video }) => {
   const wanted = (video as MediaTrackConstraints).deviceId as { exact: string } | undefined;
   const track = Object.assign(new EventTarget(), {
-    stop: vi.fn(),
+    stop: vi.fn<() => void>(),
     getSettings: () => ({ deviceId: wanted?.exact ?? "rear" }),
   });
   return { getTracks: () => [track], getVideoTracks: () => [track] } as unknown as MediaStream;
