@@ -34,7 +34,20 @@ export async function writeOther(
 ): Promise<WriteOtherResult> {
   const result = await writeBarcode(content, { format, ...options });
   if (result.error) throw new Error(cleanWriterError(result.error));
-  return { svg: result.svg, image: result.image };
+  return { svg: withViewBox(result.svg), image: result.image };
+}
+
+/**
+ * zint writes only a pixel width/height. Without a viewBox CSS cannot scale the
+ * drawing, so the preview would show it at ~100 px in the corner.
+ */
+export function withViewBox(svg: string): string {
+  return svg.replace(/<svg\b[^>]*>/, (root) => {
+    const width = /\swidth="([\d.]+)"/.exec(root)?.[1];
+    const height = /\sheight="([\d.]+)"/.exec(root)?.[1];
+    if (!width || !height || root.includes("viewBox=")) return root;
+    return `${root.slice(0, -1)} viewBox="0 0 ${width} ${height}">`;
+  });
 }
 
 /**

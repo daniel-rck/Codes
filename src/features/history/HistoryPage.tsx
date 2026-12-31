@@ -41,7 +41,14 @@ export function HistoryPage() {
     <>
       <PageHeader title="Verlauf" subtitle="Gescannt und erstellt — nur lokal gespeichert." />
 
-      {empty ? (
+      {scans.error || generated.error ? (
+        <p role="alert" className="mb-4 text-sm text-danger-fg">
+          Der Verlauf konnte nicht gelesen werden. Lade die Seite neu und prüfe, ob der Browser
+          Websitedaten speichern darf.
+        </p>
+      ) : null}
+
+      {empty && !scans.loading && !generated.loading && !scans.error && !generated.error ? (
         <EmptyState
           title="Noch kein Verlauf"
           description="Gescannte und erzeugte Codes erscheinen hier. Nichts verlässt dein Gerät."

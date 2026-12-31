@@ -6,7 +6,7 @@
  */
 
 export type RasterOptions = {
-  /** Output edge length in pixels (square). */
+  /** Longest output edge in pixels; the other one follows the SVG's proportions. */
   size?: number;
   /** Background fill; "transparent" keeps PNG alpha (PDF flattens to white). */
   background?: string;
@@ -18,6 +18,28 @@ export function toSVGString(svg: string): string {
   return svg.trimStart().startsWith("<?xml")
     ? svg
     : `<?xml version="1.0" encoding="UTF-8"?>\n${svg}`;
+}
+
+/**
+ * Pixel size for rasterising `svg` with its longest edge at `longest`. Linear
+ * and PDF417 codes and framed QR codes are not square, so the proportions come
+ * from the root element's viewBox or width/height.
+ */
+export function rasterSize(svg: string, longest: number): { width: number; height: number } {
+  const root = /<svg\b[^>]*>/.exec(svg)?.[0] ?? "";
+  const viewBox = /\sviewBox="([^"]+)"/
+    .exec(root)?.[1]
+    ?.trim()
+    .split(/[\s,]+/)
+    .map(Number);
+  const w = viewBox?.[2] ?? Number(/\swidth="([\d.]+)"/.exec(root)?.[1]);
+  const h = viewBox?.[3] ?? Number(/\sheight="([\d.]+)"/.exec(root)?.[1]);
+  if (!(w > 0 && h > 0)) return { width: longest, height: longest };
+  const scale = longest / Math.max(w, h);
+  return {
+    width: Math.max(1, Math.round(w * scale)),
+    height: Math.max(1, Math.round(h * scale)),
+  };
 }
 
 function svgToImage(svg: string): Promise<HTMLImageElement> {
@@ -38,19 +60,19 @@ function svgToImage(svg: string): Promise<HTMLImageElement> {
 }
 
 async function rasterToCanvas(svg: string, options: RasterOptions): Promise<HTMLCanvasElement> {
-  const size = options.size ?? DEFAULT_SIZE;
+  const { width, height } = rasterSize(svg, options.size ?? DEFAULT_SIZE);
   const img = await svgToImage(svg);
   const canvas = document.createElement("canvas");
-  canvas.width = size;
-  canvas.height = size;
+  canvas.width = width;
+  canvas.height = height;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas-Kontext nicht verfügbar.");
   if (options.background && options.background !== "transparent") {
     ctx.fillStyle = options.background;
-    ctx.fillRect(0, 0, size, size);
+    ctx.fillRect(0, 0, width, height);
   }
   ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(img, 0, 0, size, size);
+  ctx.drawImage(img, 0, 0, width, height);
   return canvas;
 }
 
@@ -74,17 +96,17 @@ async function deflate(bytes: Uint8Array): Promise<Uint8Array> {
 
 /** Build a single-page PDF embedding the SVG rasterised to RGB. */
 export async function toPDFBlob(svg: string, options: RasterOptions = {}): Promise<Blob> {
-  const size = options.size ?? DEFAULT_SIZE;
   const canvas = await rasterToCanvas(svg, {
     ...options,
     background: options.background ?? "#ffffff",
   });
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas-Kontext nicht verfügbar.");
-  const { data } = ctx.getImageData(0, 0, size, size);
+  const { width, height } = canvas;
+  const { data } = ctx.getImageData(0, 0, width, height);
 
   // Drop alpha → packed RGB samples, then zlib-compress for FlateDecode.
-  const rgb = new Uint8Array(size * size * 3);
+  const rgb = new Uint8Array(width * height * 3);
   for (let i = 0, j = 0; i < data.length; i += 4, j += 3) {
     rgb[j] = data[i] as number;
     rgb[j + 1] = data[i + 1] as number;
@@ -92,24 +114,24 @@ export async function toPDFBlob(svg: string, options: RasterOptions = {}): Promi
   }
   const compressed = await deflate(rgb);
 
-  // Page is 8.27in (A4 width-ish) square at 72pt/in; image fills it.
-  const pagePt = 420;
+  // Longest page edge in points (420pt ≈ 14.8 cm); the image fills the page.
+  const { width: pageW, height: pageH } = rasterSize(svg, 420);
   const enc = new TextEncoder();
   const objects: (string | Uint8Array)[] = [];
   objects.push("<< /Type /Catalog /Pages 2 0 R >>");
   objects.push("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
   objects.push(
-    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pagePt} ${pagePt}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`,
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageW} ${pageH}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`,
   );
   const imgHeader = enc.encode(
-    `<< /Type /XObject /Subtype /Image /Width ${size} /Height ${size} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode /Length ${compressed.length} >>\nstream\n`,
+    `<< /Type /XObject /Subtype /Image /Width ${width} /Height ${height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode /Length ${compressed.length} >>\nstream\n`,
   );
   const imgStream = new Uint8Array(imgHeader.length + compressed.length + "\nendstream".length);
   imgStream.set(imgHeader, 0);
   imgStream.set(compressed, imgHeader.length);
   imgStream.set(enc.encode("\nendstream"), imgHeader.length + compressed.length);
   objects.push(imgStream);
-  const content = `q ${pagePt} 0 0 ${pagePt} 0 0 cm /Im0 Do Q`;
+  const content = `q ${pageW} 0 0 ${pageH} 0 0 cm /Im0 Do Q`;
   objects.push(`<< /Length ${enc.encode(content).length} >>\nstream\n${content}\nendstream`);
 
   // Serialise with a cross-reference table.

@@ -90,11 +90,11 @@ function moduleSvg(x: number, y: number, shape: ModuleShape, fill: string): stri
 }
 
 /** Render one finder pattern (outer 7×7 frame + inner 3×3) at module (ox, oy). */
-function eyeSvg(ox: number, oy: number, shape: EyeShape, fill: string): string {
+function eyeSvg(ox: number, oy: number, shape: EyeShape, fill: string, ring: string): string {
   if (shape === "circle") {
     return [
       `<circle cx="${ox + 3.5}" cy="${oy + 3.5}" r="3.5" fill="${fill}"/>`,
-      `<circle cx="${ox + 3.5}" cy="${oy + 3.5}" r="2.5" fill="#ffffff"/>`,
+      `<circle cx="${ox + 3.5}" cy="${oy + 3.5}" r="2.5" fill="${ring}"/>`,
       `<circle cx="${ox + 3.5}" cy="${oy + 3.5}" r="1.5" fill="${fill}"/>`,
     ].join("");
   }
@@ -102,7 +102,7 @@ function eyeSvg(ox: number, oy: number, shape: EyeShape, fill: string): string {
   const rxInner = shape === "rounded" ? 0.75 : 0;
   return [
     `<rect x="${ox}" y="${oy}" width="7" height="7" rx="${rx}" fill="${fill}"/>`,
-    `<rect x="${ox + 1}" y="${oy + 1}" width="5" height="5" rx="${rxInner}" fill="#ffffff"/>`,
+    `<rect x="${ox + 1}" y="${oy + 1}" width="5" height="5" rx="${rxInner}" fill="${ring}"/>`,
     `<rect x="${ox + 2}" y="${oy + 2}" width="3" height="3" rx="${rxInner / 2}" fill="${fill}"/>`,
   ].join("");
 }
@@ -182,10 +182,12 @@ export function renderQrSvg(matrix: QrMatrix, style: QrRenderStyle = {}): string
   }
   parts.push(cells.join(""));
 
-  // Finder patterns.
-  parts.push(eyeSvg(0, 0, eyeShape, eyeFill));
-  parts.push(eyeSvg(size - FINDER_SIZE, 0, eyeShape, eyeFill));
-  parts.push(eyeSvg(0, size - FINDER_SIZE, eyeShape, eyeFill));
+  // Finder patterns. The light ring takes the background colour: a white one
+  // would swallow the pattern when the modules themselves are light.
+  const eyeRing = bg === "transparent" ? "#ffffff" : bg;
+  parts.push(eyeSvg(0, 0, eyeShape, eyeFill, eyeRing));
+  parts.push(eyeSvg(size - FINDER_SIZE, 0, eyeShape, eyeFill, eyeRing));
+  parts.push(eyeSvg(0, size - FINDER_SIZE, eyeShape, eyeFill, eyeRing));
 
   // Centred logo with a quiet cut-out.
   if (style.logo && cut) {
