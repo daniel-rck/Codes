@@ -188,9 +188,14 @@ export function buildEvent(input: EventInput): string {
   return lines.join("\n");
 }
 
+/** BIP 21 wants plain decimals; String(0.0000005) would give "5e-7". */
+function formatBtc(amount: number): string {
+  return amount.toFixed(8).replace(/\.?0+$/, "");
+}
+
 export function buildBitcoin({ address, amount, label, message }: BitcoinInput): string {
   return `bitcoin:${address.trim()}${encodeQuery({
-    amount: amount !== undefined ? String(amount) : undefined,
+    amount: amount !== undefined ? formatBtc(amount) : undefined,
     label,
     message,
   })}`;

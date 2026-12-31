@@ -123,6 +123,12 @@ describe("bitcoin builder", () => {
       buildBitcoin({ address: "1BoatSLRHtKNngkdXEeobR76b53LETtpyT", amount: 0.5, label: "Tip" }),
     ).toBe("bitcoin:1BoatSLRHtKNngkdXEeobR76b53LETtpyT?amount=0.5&label=Tip");
   });
+  it("writes small amounts as plain decimals", () => {
+    expect(buildBitcoin({ address: "bc1q", amount: 0.0000005 })).toBe(
+      "bitcoin:bc1q?amount=0.0000005",
+    );
+    expect(buildBitcoin({ address: "bc1q", amount: 100 })).toBe("bitcoin:bc1q?amount=100");
+  });
 });
 
 describe("validation", () => {
