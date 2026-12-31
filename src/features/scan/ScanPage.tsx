@@ -70,13 +70,15 @@ export function ScanPage() {
 
   // Release the camera while the page is hidden (tab switch, app in the
   // background) — otherwise it keeps running, drains the battery and keeps the
-  // camera indicator on. Resume when the page comes back.
+  // camera indicator on. Resume the same camera when the page comes back.
   const { stop: stopCamera } = camera;
   const cameraOnRef = useRef(false);
+  const deviceRef = useRef<string | null>(null);
   const cameraOn = camera.stream !== null || camera.starting;
   useEffect(() => {
     cameraOnRef.current = cameraOn;
-  }, [cameraOn]);
+    deviceRef.current = camera.activeDeviceId;
+  }, [cameraOn, camera.activeDeviceId]);
   useEffect(() => {
     let resumeOnShow = false;
     const onVisibility = () => {
@@ -85,7 +87,7 @@ export function ScanPage() {
         if (resumeOnShow) stopCamera();
       } else if (resumeOnShow) {
         resumeOnShow = false;
-        void startCamera();
+        void startCamera(deviceRef.current || undefined);
       }
     };
     document.addEventListener("visibilitychange", onVisibility);
