@@ -56,6 +56,12 @@ bun run build       # SPA + PWA
   (abhängigkeitsfrei, per Roundtrip-Test gegen zxing geprüft); alle anderen
   Formate laufen über zxing in `src/generator/barcode/writeOther.ts`. Änderungen
   am Encoder brauchen einen Roundtrip-Test.
+- **zint-SVGs (Nicht-QR) sind selten quadratisch** und haben von Haus aus nur
+  `width`/`height`: `writeOther` ergänzt die `viewBox`, `export.ts` rechnet die
+  Rastergröße daraus aus. Keine festen quadratischen Maße einführen.
+- **Der zxing-Writer der App läuft in Vitest nicht**: `ensureZXingModule()`
+  überschreibt das `wasmBinary` aus `src/test/app-setup.ts` mit einer URL. Tests
+  rufen `zxing-wasm/full` direkt; `writeOther` selbst prüft man im Browser.
 - **Lesbarkeitsprüfung** (`src/features/generate/readability.ts`): der erzeugte
   Code wird gerastert und vom eigenen Scanner zurückgelesen. `null` heißt
   „Decoder nicht verfügbar“, nicht „unlesbar“.
