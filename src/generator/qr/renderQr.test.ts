@@ -94,3 +94,10 @@ describe("renderQrSvg output", () => {
     expect(countRects(withLogo)).toBeLessThan(countRects(without) + 1);
   });
 });
+
+describe("finder patterns", () => {
+  it("use the background colour for the light ring, so light-on-dark codes keep their eyes", () => {
+    const svg = renderQrSvg(qrMatrix("eyes"), { fg: "#ffffff", bg: "#112233", eyeShape: "circle" });
+    expect(svg.match(/r="2.5" fill="#112233"/g)).toHaveLength(3);
+  });
+});
