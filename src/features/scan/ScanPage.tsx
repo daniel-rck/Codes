@@ -36,6 +36,8 @@ export function ScanPage() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const loopRef = useRef<{ stop: () => void } | null>(null);
   const [result, setResult] = useState<ScanHit | null>(null);
+  // The shown result did not make it into the history (storage full or blocked).
+  const [unsaved, setUnsaved] = useState(false);
   const [imageError, setImageError] = useState<string | null>(null);
   const [scanError, setScanError] = useState<string | null>(null);
   const [decodingImage, setDecodingImage] = useState(false);
@@ -94,18 +96,23 @@ export function ScanPage() {
     return () => document.removeEventListener("visibilitychange", onVisibility);
   }, [startCamera, stopCamera]);
 
+  const showResult = useCallback((hit: ScanHit) => {
+    setScanError(null);
+    setUnsaved(false);
+    setResult(hit);
+    addScan(hit.text, hit.format).catch(() => setUnsaved(true));
+  }, []);
+
   const handleHit = useCallback(
     (hit: ScanHit) => {
       const ignore = ignoreRef.current;
       if (ignore && ignore.text === hit.text && Date.now() < ignore.until) return;
       ignoreRef.current = null;
       stopLoop();
-      setScanError(null);
-      setResult(hit);
+      showResult(hit);
       navigator.vibrate?.(80);
-      void addScan(hit.text, hit.format);
     },
-    [stopLoop],
+    [stopLoop, showResult],
   );
 
   // Attach the stream and (re)start the scan loop while the camera is live.
@@ -125,26 +132,27 @@ export function ScanPage() {
   // Stop everything on unmount.
   useEffect(() => () => stopLoop(), [stopLoop]);
 
-  const onPickImage = useCallback(async (file: File | undefined) => {
-    if (!file) return;
-    setImageError(null);
-    setDecodingImage(true);
-    try {
-      const hits = await decodeImageFile(file);
-      const first = hits[0];
-      if (first) {
-        setScanError(null);
-        setResult(first);
-        void addScan(first.text, first.format);
-      } else {
-        setImageError("Kein Code im Bild gefunden.");
+  const onPickImage = useCallback(
+    async (file: File | undefined) => {
+      if (!file) return;
+      setImageError(null);
+      setDecodingImage(true);
+      try {
+        const hits = await decodeImageFile(file);
+        const first = hits[0];
+        if (first) {
+          showResult(first);
+        } else {
+          setImageError("Kein Code im Bild gefunden.");
+        }
+      } catch {
+        setImageError("Bild konnte nicht gelesen werden.");
+      } finally {
+        setDecodingImage(false);
       }
-    } catch {
-      setImageError("Bild konnte nicht gelesen werden.");
-    } finally {
-      setDecodingImage(false);
-    }
-  }, []);
+    },
+    [showResult],
+  );
 
   const rescan = useCallback(() => {
     setResult((current) => {
@@ -255,12 +263,14 @@ export function ScanPage() {
         </p>
       </div>
 
-      {result ? <ResultSheet hit={result} onClose={rescan} /> : null}
+      {result ? <ResultSheet hit={result} unsaved={unsaved} onClose={rescan} /> : null}
     </>
   );
 }
 
-function ResultSheet({ hit, onClose }: { hit: ScanHit; onClose: () => void }) {
+type ResultSheetProps = { hit: ScanHit; unsaved: boolean; onClose: () => void };
+
+function ResultSheet({ hit, unsaved, onClose }: ResultSheetProps) {
   const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
   const href = toHref(hit.text);
   const link = href ? analyzeLink(href) : null;
@@ -309,6 +319,11 @@ function ResultSheet({ hit, onClose }: { hit: ScanHit; onClose: () => void }) {
       <p className="mb-4 max-h-40 overflow-y-auto whitespace-pre-wrap break-words text-sm text-fg">
         {hit.text}
       </p>
+      {unsaved ? (
+        <p role="alert" className="mb-4 text-sm text-danger-fg">
+          Der Scan konnte nicht im Verlauf gespeichert werden.
+        </p>
+      ) : null}
       {link ? <LinkCheck host={link.host} warnings={link.warnings} /> : null}
       <div className="flex flex-wrap gap-2">
         <Button onClick={copy} aria-live="polite">
